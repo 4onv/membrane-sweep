@@ -1,0 +1,36 @@
+{
+  "feedKmolH": 1000,
+  "feedBarA": 60,
+  "permeateBarA": [
+    0,
+    1.5,
+    5
+  ],
+  "areaM2": 5000,
+  "components": [
+    {
+      "name": "CO2",
+      "molPct": 10,
+      "permeanceSI": 3.35e-8
+    },
+    {
+      "name": "Methane",
+      "molPct": 80,
+      "permeanceSI": 1.67e-9
+    },
+    {
+      "name": "Ethane",
+      "molPct": 8,
+      "permeanceSI": 6e-10
+    },
+    {
+      "name": "Nitrogen",
+      "molPct": 2,
+      "permeanceSI": 1.5e-9
+    }
+  ],
+  "limitComponent": "CO2",
+  "maxMolPct": 5,
+  "retainComponent": "Methane",
+  "minRecoveryPct": 95
+}

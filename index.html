@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Membrane Sweep · Crossflow gas separation</title>
+<style>
+:root{--ink:#162e42;--muted:#4a6274;--line:#d4dfe6;--teal:#006e66;--paper:#f0f5f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);font:16px/1.45 "Segoe UI",Arial,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+header,main,footer{width:min(1200px,94%);margin:auto}
+header,footer,.brand,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{padding:18px 0;border-bottom:1px solid #c8d6df}
+.brand{font-size:24px;letter-spacing:-.8px;font-weight:720}
+button,.btn,input,select{font:600 14px/1.4 "Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums;background:white;color:var(--ink);border:1px solid #acc1cc;border-radius:7px;text-decoration:none;padding:9px 12px;cursor:pointer;max-width:100%}
+button:hover,.btn:hover,select:hover{color:var(--teal);border-color:var(--teal)}
+button.primary{background:var(--teal);color:white;border-color:var(--teal)}
+.primary:hover{background:#015049}
+:focus-visible{outline:3px solid #e5711a;outline-offset:2px}
+:disabled{opacity:.6}
+input{cursor:text;font-weight:400}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,3vw,34px);letter-spacing:-1px;line-height:1.2}
+h2{font-size:19px;letter-spacing:-.4px}
+.intro{padding:20px 0}
+.intro p,.note,footer{font-size:14px;color:var(--muted);margin-top:6px}
+#source{font-size:14px;background:#deeaef;color:#315165;border-radius:17px;padding:7px 12px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 355px;overflow:hidden;background:white;border:1px solid var(--line);border-radius:13px}
+article,aside,.table{padding:22px 26px;min-width:0;overflow-wrap:anywhere}
+#plot{width:100%;height:292px;display:block;cursor:crosshair;touch-action:pan-y}
+#legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:13px 0 0}
+#legend span{display:flex;align-items:center;gap:7px}
+#legend i{display:inline-block;width:20px;border-top:3px solid}
+#area{width:100%;margin:10px 0 0;cursor:pointer;padding:0;accent-color:var(--teal)}
+output{font-size:19px;font-weight:650}
+aside{background:#10374a;color:white}
+aside h2{margin-bottom:8px}
+aside p{font-size:14px;color:#c5dce4}
+#goals{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 12px}
+#goals label{font-size:14px;min-width:0;display:grid;align-content:space-between;gap:7px}
+#goals input{width:100%;padding:7px 10px;font-size:16px;font-weight:600}
+#goals button,#message{grid-column:1/-1}
+#goals button{background:#a3f2d9;border:0;color:#083e39}
+#message{color:#ffce91;font-size:14px}
+#message:empty{display:none}
+#ranges{margin-top:14px}
+.range{border-top:1px solid #456270;display:grid;gap:9px;padding:12px 0;font-size:14px}
+.range button{padding:4px 9px;color:#ddfff6;background:transparent;border-color:#73b8ab;font-size:13px}
+.range button:hover{background:#246252}
+.strip{display:grid;grid-template-columns:repeat(101,1fr);gap:1px;height:11px}
+.strip span{background:#426374}
+.strip .good{background:#91f7d7}
+.strip .here{outline:2px solid white}
+.table{background:white;margin-top:16px;border:1px solid var(--line);border-radius:12px}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;text-align:right;white-space:nowrap;margin:12px 0}
+td,th{padding:9px 10px;border-bottom:1px solid #e2eaee}
+th{font-weight:600;color:var(--muted);font-size:14px}
+td:first-child,th:first-child{text-align:left}
+td:first-child{border-left:4px solid transparent}
+td button{padding:4px 9px}
+tr.active{background:#edf6f7}
+td.ok{color:#006354;font-weight:650}
+details{margin:16px 0}
+details p{max-width:83ch;margin-top:10px}
+summary,a{color:var(--teal)}
+summary{cursor:pointer;font-weight:600}
+footer{padding:0 0 26px}
+dialog{border:0;border-radius:14px;width:min(780px,96%);color:inherit;padding:24px}
+dialog::backdrop{background:#0e243b99}
+dialog .row{margin-bottom:12px}
+dialog label{display:block;font-weight:600;font-size:14px;margin:6px 0}
+textarea{font:14px/1.5 Consolas,monospace;white-space:pre;display:block;width:100%;height:min(390px,43vh);padding:12px;resize:vertical;border-radius:6px;border:1px solid #a9bcc6}
+#error{color:#ac3615;font-weight:600;overflow-wrap:anywhere;margin:10px 0}
+@media(max-width:950px){.workspace{grid-template-columns:1fr}article,aside,.table{padding:18px}#plot{height:265px}.strip{max-width:450px}}
+@media(max-width:540px){header,.intro{padding:13px 0}.brand{font-size:22px}button,.btn,select{padding:8px;font-size:13px}article,aside,.table,dialog{padding:14px}nav{gap:6px}#legend{gap:10px}#plot{height:235px}}
+@media print{*{print-color-adjust:exact}body{background:white}nav,details,#area,#goals button{display:none}.workspace{grid-template-columns:1fr 265px}article,aside,.table{padding:10px}#plot{height:230px}td,th{font-size:11px;padding:5px}.table{break-inside:avoid}.scroll{overflow:visible}td button{padding:1px 3px}table{white-space:normal;table-layout:fixed;overflow-wrap:anywhere}}
+</style></head><body>
+<header><div class="brand"><svg width="43" height="38" viewBox="0 0 43 38" fill="none" aria-hidden="true" stroke="#006e66" stroke-width="2.6"><path d="M1 8h38m-6-5 6 5-6 5M2 17h38M2 22h38M8 25v10m-4-4 4 4 4-4M21 25v10m-4-4 4 4 4-4M34 25v10m-4-4 4 4 4-4"/></svg>Membrane Sweep</div>
+<nav><button class="primary" id="edit">Edit case</button><a class="btn" id="input" download="case.json">Save case</a><a class="btn" id="csv" download="profiles.csv">CSV</a><a class="btn" id="json" download="sweep.json">JSON</a><button id="print">Print</button></nav></header>
+<main>
+<div class="intro row"><div><h1>Crossflow gas separation</h1><p id="feed"></p></div><span id="source"></span></div>
+<div class="workspace">
+<article><div class="row"><h2 id="metricTitle">Retentate composition</h2><select id="metric" aria-label="Plot metric"><option value="limitMolPct">Concentration</option><option value="recoveryPct">Recovery</option><option value="stageCutPct">Stage cut</option></select></div>
+<div id="legend"></div>
+<svg id="plot" role="img" aria-label="Profiles by membrane area"></svg>
+<div class="row"><label for="area">Membrane area</label><output id="readout" for="area"></output></div>
+<input type="range" id="area" min="0" max="100" value="20" step="1">
+<p class="note" id="spacing"></p></article>
+<aside><h2>Where both limits hold</h2><p>Retentate limits at each permeate pressure.</p>
+<form id="goals"><label><span id="limitName"></span><input type="number" min="0" max="100" step="any" required id="max"></label>
+<label><span id="keepName"></span><input type="number" min="0" max="100" step="any" required id="min"></label>
+<button>Apply limits</button><div id="message" role="alert"></div></form>
+<div id="ranges"></div><p>Mint marks qualifying samples. White marks the selected area. Select a range to inspect its first point.</p></aside>
+</div>
+<section class="table"><div class="row"><h2 id="current"></h2><small>Choose a pressure for the component balance</small></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Pressure comparison"><table><thead><tr><th>Bar absolute</th><th>Permeate (kmol/h)</th><th>Stage cut</th><th id="limitHead"></th><th id="recoveryHead"></th><th>Both limits</th></tr></thead><tbody id="cases"></tbody></table></div>
+<h2 id="balance"></h2>
+<div class="scroll" tabindex="0" role="region" aria-label="Outlet compositions"><table><thead><tr><th>Component</th><th>Feed</th><th>Retentate</th><th>Permeate</th><th>Retentate mol%</th><th>Permeate mol%</th><th>Recovery</th></tr></thead><tbody id="parts"></tbody></table></div>
+<p class="note" id="check"></p></section>
+<details><summary>Model assumptions and how to read the results</summary>
+<p>The feed moves along an ideal membrane. Local permeate leaves immediately. Outlet permeate composition is the combined collection. Stage cut is total permeate divided by feed. Recovery is the fraction of a component remaining in the retentate.</p>
+<p>Each pressure is absolute. Zero represents the vacuum limit. The solver converts bar to Pa and uses constant SI permeances. It assumes an ideal gas, constant temperature and pressure on each side, and no sweep gas. Pressure loss, real gas effects, compression energy and material compatibility are outside this model.</p>
+<p>Ranges show adjacent sampled points only. A narrow interval could fall between samples. These results are illustrative calculations for model comparison, unsuitable for equipment sizing or operating decisions.</p></details>
+</main><footer><span>Runs locally. No files are uploaded.</span><a href="https://github.com/4onv/membrane-sweep">Equations, verification and CLI</a></footer>
+<dialog id="editor" aria-labelledby="title"><div class="row"><h2 id="title">Edit a membrane case</h2><button id="cancel">Cancel</button></div>
+<div class="row"><button id="ref">Reference mixture</button><button id="syn">Synthetic equal permeance</button><button id="browse">Open JSON</button><input type="file" id="file" hidden accept=".json"></div>
+<p class="note">Use absolute pressures in bar and permeance in mol/(m² s Pa). Enter mol% totaling 100. Set one to five permeate pressures below feed pressure.</p>
+<label for="raw">Case JSON</label><textarea id="raw" spellcheck="false"></textarea>
+<p id="error" role="alert"></p><button id="run" class="primary">Run comparison</button></dialog>
+<script type="application/json" id="reference">{
+  "feedKmolH": 1000,
+  "feedBarA": 60,
+  "permeateBarA": [
+    0,
+    1.5,
+    5
+  ],
+  "areaM2": 5000,
+  "components": [
+    {
+      "name": "CO2",
+      "molPct": 10,
+      "permeanceSI": 3.35e-8
+    },
+    {
+      "name": "Methane",
+      "molPct": 80,
+      "permeanceSI": 1.67e-9
+    },
+    {
+      "name": "Ethane",
+      "molPct": 8,
+      "permeanceSI": 6e-10
+    },
+    {
+      "name": "Nitrogen",
+      "molPct": 2,
+      "permeanceSI": 1.5e-9
+    }
+  ],
+  "limitComponent": "CO2",
+  "maxMolPct": 5,
+  "retainComponent": "Methane",
+  "minRecoveryPct": 95
+}</script>
+<script type="application/json" id="synthetic">{
+  "feedKmolH": 100,
+  "feedBarA": 10,
+  "permeateBarA": [
+    1,
+    3
+  ],
+  "areaM2": 1000,
+  "components": [
+    {
+      "name": "A",
+      "molPct": 30,
+      "permeanceSI": 1e-8
+    },
+    {
+      "name": "B",
+      "molPct": 70,
+      "permeanceSI": 1e-8
+    }
+  ],
+  "limitComponent": "A",
+  "maxMolPct": 25,
+  "retainComponent": "B",
+  "minRecoveryPct": 80
+}</script>
+<script src="sweep.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),sample=id=>$(id).textContent;
+const colors=['#00776b','#4f46be','#bb4811','#976516','#982687'];
+const fmt=n=>n==null?'—':n!==0&&(Math.abs(n)<.005||Math.abs(n)>=1e6)?n.toExponential(3):n.toLocaleString('en-US',{maximumFractionDigits:2});
+const area=n=>n.toLocaleString('en-US',{maximumSignificantDigits:9})+' m²';
+const pressure=n=>String(n)+' bar';
+const node=(tag,text)=>{const x=document.createElement(tag);x.textContent=text;return x};
+let report,index=1,clickTick,source;
+function draw(){
+  const svg=$('plot'),{width:w,height:h}=svg.getBoundingClientRect();
+  if(!w||!h)return;
+  svg.replaceChildren();svg.setAttribute('viewBox','0 0 '+w+' '+h);
+  const c=report.input,metric=$('metric').value,tick=+$('area').value;
+  const limit=metric==='limitMolPct'?c.maxMolPct:metric==='recoveryPct'?c.minRecoveryPct:null;
+  $('spacing').textContent='Select a point or move the slider in '+area(report.areaStepM2)+' steps. Permeate pressures are absolute.'+
+    (limit===null?'':' Dashed line at '+limit+'%.');
+  const title={limitMolPct:c.limitComponent+' in retentate (mol%)',recoveryPct:c.retainComponent+' recovery (%)',stageCutPct:'Stage cut (%)'}[metric];
+  $('metricTitle').textContent=title;
+  svg.setAttribute('aria-label',title+' by area, table below for selected values');
+  const values=report.cases.flatMap(s=>s.rows.map(r=>r[metric]));
+  if(limit!==null)values.push(limit);
+  const min=Math.min(...values),max=Math.max(...values);
+  const pad=Math.max((max-min)*.06,.1),low=Math.max(0,min-pad),high=Math.min(100,max+pad);
+  const l=53,r=w-24,top=17,base=h-32;
+  const x=i=>l+(r-l)*i/100,y=v=>base-(v-low)/(high-low)*(base-top);
+  clickTick=pos=>Math.max(0,Math.min(100,Math.round(100*(pos-l)/(r-l))));
+  function add(tag,attrs,text){
+    const item=document.createElementNS('http://www.w3.org/2000/svg',tag);
+    for(const [key,v] of Object.entries(attrs))item.setAttribute(key,v);
+    if(text!==undefined)item.textContent=text;
+    svg.append(item);
+  }
+  const label=(pos,level,text,align='middle')=>add('text',{x:pos,y:level,'text-anchor':align,fill:'#465d72','font-size':12},text);
+  for(let i=0;i<=5;i++){
+    const v=low+(high-low)*i/5;
+    add('line',{x1:l,x2:r,y1:y(v),y2:y(v),stroke:'#d7e2ea'});
+    label(l-8,y(v)+4,fmt(v),'end');
+  }
+  for(let i=0;i<=100;i+=w<460?50:25)label(x(i),base+21,fmt(c.areaM2*i/100),i===100?'end':i===0?'start':'middle');
+  if(limit!==null)add('line',{x1:l,x2:r,y1:y(limit),y2:y(limit),stroke:'#687788','stroke-width':1.7,'stroke-dasharray':'6 4'});
+  add('line',{x1:x(tick),x2:x(tick),y1:top,y2:base,stroke:'#283e55','stroke-width':1.4});
+  report.cases.forEach((s,i)=>{
+    const points=s.rows.map((p,j)=>x(j)+','+y(p[metric])).join(' ');
+    add('polyline',{points,fill:'none',stroke:colors[i],'stroke-width':i===index?3.5:2.3});
+    add('circle',{cx:x(tick),cy:y(s.rows[tick][metric]),r:i===index?6:4.5,stroke:'white','stroke-width':1.5,fill:colors[i]});
+  });
+}
+function parts(){
+  const s=report.cases[index],row=s.rows[+$('area').value];
+  $('balance').textContent='Component balance at '+pressure(s.permeateBarA)+' absolute';
+  $('parts').replaceChildren();
+  for(const [j,item] of row.components.entries()){
+    const tr=$('parts').insertRow();
+    for(const value of [item.name,fmt(report.input.components[j].molPct*report.input.feedKmolH/100),
+      fmt(item.retentateKmolH),fmt(item.permeateKmolH),fmt(item.retentateMolPct),fmt(item.permeateMolPct),fmt(item.recoveryPct)+'%'])
+      tr.insertCell().textContent=value;
+  }
+  $('check').textContent='Flows in kmol/h. Permeate mol% is undefined at zero area. Maximum profile change from 200 to 400 integration steps at this pressure is '+fmt(s.maxDeltaPP)+' percentage points.';
+  for(const [i,tr] of [...$('cases').rows].entries()){
+    tr.classList.toggle('active',i===index);
+    tr.querySelector('button').setAttribute('aria-pressed',String(i===index));
+  }
+  draw();
+}
+function update(){
+  const tick=+$('area').value,a=area(report.cases[0].rows[tick].areaM2);
+  $('readout').textContent=a;$('area').setAttribute('aria-valuetext',a);
+  $('current').textContent='Pressure comparison at '+a;
+  $('cases').replaceChildren();
+  report.cases.forEach((s,i)=>{
+    const row=s.rows[tick],tr=$('cases').insertRow(),btn=node('button',pressure(s.permeateBarA));
+    btn.onclick=()=>{index=i;parts()};
+    const cell=tr.insertCell();cell.style.borderLeftColor=colors[i];cell.append(btn);
+    for(const v of [fmt(row.permeateKmolH),fmt(row.stageCutPct)+'%',fmt(row.limitMolPct)+'%',fmt(row.recoveryPct)+'%',row.meets?'Yes':'No'])
+      tr.insertCell().textContent=v;
+    if(row.meets)tr.lastElementChild.className='ok';
+    const strip=$('ranges').children[i].querySelector('.strip');
+    strip.querySelector('.here')?.classList.remove('here');
+    strip.children[tick].classList.add('here');
+  });
+  parts();
+}
+function save(id,content,type='application/json'){
+  const link=$(id);
+  if(link.href)URL.revokeObjectURL(link.href);
+  link.href=URL.createObjectURL(new Blob([content],{type}));
+}
+function show(c,reset=true){
+  const next=MembraneSweep.sweep(c);
+  report=next;
+  if(reset){index=Math.min(1,report.cases.length-1);$('area').value=20;$('metric').value='limitMolPct'}
+  const same=id=>JSON.stringify(c)===JSON.stringify(JSON.parse(sample(id)));
+  source=same('reference')?'Reference mixture · illustrative limits':same('synthetic')?'Synthetic equal permeance':'Edited or imported case';
+  $('source').textContent=source;
+  $('feed').textContent=fmt(c.feedKmolH)+' kmol/h feed at '+pressure(c.feedBarA)+' absolute. '+c.components.length+' components with constant permeance.';
+  $('limitHead').textContent=c.limitComponent+' in retentate';
+  $('recoveryHead').textContent=c.retainComponent+' recovery';
+  $('limitName').textContent='Max '+c.limitComponent+' (mol%)';
+  $('keepName').textContent='Min '+c.retainComponent+' recovery (%)';
+  $('max').value=c.maxMolPct;$('min').value=c.minRecoveryPct;$('message').textContent='';
+  $('legend').replaceChildren();$('ranges').replaceChildren();
+  report.cases.forEach((s,i)=>{
+    const label=node('span',pressure(s.permeateBarA)+(s.permeateBarA===0?' (vacuum)':''));
+    const key=node('i','');key.style.borderColor=colors[i];label.prepend(key);$('legend').append(label);
+    const group=node('div',''),head=node('div',''),strip=node('div','');
+    group.className='range';head.className='row';strip.className='strip';strip.setAttribute('aria-hidden','true');
+    head.append(node('b',pressure(s.permeateBarA)));
+    if(!s.windows.length)head.append(node('span','No samples'));
+    for(const interval of s.windows){
+      const btn=node('button',interval.fromM2===interval.toM2?area(interval.fromM2)+' only':
+        area(interval.fromM2)+' – '+area(interval.toM2));
+      btn.onclick=()=>{index=i;$('area').value=Math.round(interval.fromM2/report.areaStepM2);update()};
+      head.append(btn);
+    }
+    for(const row of s.rows){const mark=node('span','');if(row.meets)mark.className='good';strip.append(mark)}
+    group.append(head,strip);$('ranges').append(group);
+  });
+  save('json',JSON.stringify({...report,source},null,2));save('input',JSON.stringify(c,null,2));
+  save('csv',MembraneSweep.csv(report),'text/csv');
+  update();
+}
+$('area').oninput=update;
+$('metric').onchange=draw;
+$('plot').onclick=e=>{$('area').value=clickTick(e.clientX-$('plot').getBoundingClientRect().left);update()};
+$('goals').oninput=()=>{$('message').textContent='Unapplied limits. Results and downloads still use the previous case.'};
+$('goals').onsubmit=e=>{
+  e.preventDefault();
+  try{show({...report.input,maxMolPct:$('max').valueAsNumber,minRecoveryPct:$('min').valueAsNumber},false)}
+  catch(err){$('message').textContent=err.message}
+};
+$('print').onclick=()=>window.print();
+$('edit').onclick=()=>{$('raw').value=JSON.stringify(report.input,null,2);$('error').textContent='';$('editor').showModal()};
+$('cancel').onclick=()=>$('editor').close();
+for(const [id,s] of [['ref','reference'],['syn','synthetic']])$(id).onclick=()=>{
+  $('raw').value=sample(s);$('error').textContent='';
+};
+$('browse').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const file=$('file').files[0];if(!file)return;
+  const before=$('raw').value;$('browse').disabled=$('run').disabled=true;
+  try{
+    if(file.size>64000)throw Error('Use a case up to 64 kB.');
+    const data=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
+    if($('editor').open&&before===$('raw').value){$('raw').value=data;$('error').textContent=''}
+  }catch(e){$('error').textContent=e.message}
+  finally{$('file').value='';$('browse').disabled=$('run').disabled=false}
+};
+$('run').onclick=()=>{
+  try{show(MembraneSweep.parse($('raw').value));$('editor').close()}
+  catch(e){$('error').textContent=e.message}
+};
+show(MembraneSweep.parse(sample('reference')));
+new ResizeObserver(draw).observe($('plot'));
+</script></body></html>

@@ -1,0 +1,25 @@
+{
+  "feedKmolH": 100,
+  "feedBarA": 10,
+  "permeateBarA": [
+    1,
+    3
+  ],
+  "areaM2": 1000,
+  "components": [
+    {
+      "name": "A",
+      "molPct": 30,
+      "permeanceSI": 1e-8
+    },
+    {
+      "name": "B",
+      "molPct": 70,
+      "permeanceSI": 1e-8
+    }
+  ],
+  "limitComponent": "A",
+  "maxMolPct": 25,
+  "retainComponent": "B",
+  "minRecoveryPct": 80
+}
