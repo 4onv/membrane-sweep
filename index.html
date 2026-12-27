@@ -37,7 +37,7 @@ aside p{font-size:14px;color:#c5dce4}
 #goals{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 12px}
 #goals label{font-size:14px;min-width:0;display:grid;align-content:space-between;gap:7px}
 #goals input{width:100%;padding:7px 10px;font-size:16px;font-weight:600}
-#goals button,#message{grid-column:1/-1}
+#goals label:has(select),#goals button,#message{grid-column:1/-1}
 #goals button{background:#a3f2d9;border:0;color:#083e39}
 #message{color:#ffce91;font-size:14px}
 #message:empty{display:none}
@@ -45,7 +45,7 @@ aside p{font-size:14px;color:#c5dce4}
 .range{border-top:1px solid #456270;display:grid;gap:9px;padding:12px 0;font-size:14px}
 .range button{padding:4px 9px;color:#ddfff6;background:transparent;border-color:#73b8ab;font-size:13px}
 .range button:hover{background:#246252}
-.strip{display:grid;grid-template-columns:repeat(101,1fr);gap:1px;height:11px}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:0;height:11px}
 .strip span{background:#426374}
 .strip .good{background:#91f7d7}
 .strip .here{outline:2px solid white}
@@ -88,6 +88,7 @@ textarea{font:14px/1.5 Consolas,monospace;white-space:pre;display:block;width:10
 <aside><h2>Where both limits hold</h2><p>Retentate limits at each permeate pressure.</p>
 <form id="goals"><label><span id="limitName"></span><input type="number" min="0" max="100" step="any" required id="max"></label>
 <label><span id="keepName"></span><input type="number" min="0" max="100" step="any" required id="min"></label>
+<label>Area samples<select id="resolution"><option value="100">101 · standard</option><option value="500">501 · fine</option><option value="1000">1,001 · extra fine</option></select></label>
 <button>Apply limits</button><div id="message" role="alert"></div></form>
 <div id="ranges"></div><p>Mint marks qualifying samples. White marks the selected area. Select a range to inspect its first point.</p></aside>
 </div>
@@ -193,8 +194,9 @@ function draw(){
   const min=Math.min(...values),max=Math.max(...values);
   const pad=Math.max((max-min)*.06,.1),low=Math.max(0,min-pad),high=Math.min(100,max+pad);
   const l=53,r=w-24,top=17,base=h-32;
-  const x=i=>l+(r-l)*i/100,y=v=>base-(v-low)/(high-low)*(base-top);
-  clickTick=pos=>Math.max(0,Math.min(100,Math.round(100*(pos-l)/(r-l))));
+  const count=c.intervals??100;
+  const x=i=>l+(r-l)*i/count,y=v=>base-(v-low)/(high-low)*(base-top);
+  clickTick=pos=>Math.max(0,Math.min(count,Math.round(count*(pos-l)/(r-l))));
   function add(tag,attrs,text){
     const item=document.createElementNS('http://www.w3.org/2000/svg',tag);
     for(const [key,v] of Object.entries(attrs))item.setAttribute(key,v);
@@ -207,7 +209,7 @@ function draw(){
     add('line',{x1:l,x2:r,y1:y(v),y2:y(v),stroke:'#d7e2ea'});
     label(l-8,y(v)+4,fmt(v),'end');
   }
-  for(let i=0;i<=100;i+=w<460?50:25)label(x(i),base+21,fmt(c.areaM2*i/100),i===100?'end':i===0?'start':'middle');
+  for(let i=0;i<=100;i+=w<460?50:25)label(x(count*i/100),base+21,fmt(c.areaM2*i/100),i===100?'end':i===0?'start':'middle');
   if(limit!==null)add('line',{x1:l,x2:r,y1:y(limit),y2:y(limit),stroke:'#687788','stroke-width':1.7,'stroke-dasharray':'6 4'});
   add('line',{x1:x(tick),x2:x(tick),y1:top,y2:base,stroke:'#283e55','stroke-width':1.4});
   report.cases.forEach((s,i)=>{
@@ -226,7 +228,7 @@ function parts(){
       fmt(item.retentateKmolH),fmt(item.permeateKmolH),fmt(item.retentateMolPct),fmt(item.permeateMolPct),fmt(item.recoveryPct)+'%'])
       tr.insertCell().textContent=value;
   }
-  $('check').textContent='Flows in kmol/h. Permeate mol% is undefined at zero area. Maximum profile change from 200 to 400 integration steps at this pressure is '+fmt(s.maxDeltaPP)+' percentage points.';
+  $('check').textContent='Flows in kmol/h. Permeate mol% is undefined at zero area. Maximum profile change from '+2*(report.input.intervals??100)+' to '+4*(report.input.intervals??100)+' integration steps at this pressure is '+fmt(s.maxDeltaPP)+' percentage points.';
   for(const [i,tr] of [...$('cases').rows].entries()){
     tr.classList.toggle('active',i===index);
     tr.querySelector('button').setAttribute('aria-pressed',String(i===index));
@@ -258,9 +260,15 @@ function save(id,content,type='application/json'){
 }
 function show(c,reset=true){
   const next=MembraneSweep.sweep(c);
+  const fraction=reset ? 0.2 : Number($('area').value)/Number($('area').max);
+  const count=c.intervals??100;
   report=next;
-  if(reset){index=Math.min(1,report.cases.length-1);$('area').value=20;$('metric').value='limitMolPct'}
-  const same=id=>JSON.stringify(c)===JSON.stringify(JSON.parse(sample(id)));
+  $('area').max=count;
+  $('area').value=Math.round(fraction*count);
+  $('resolution').value=count;
+  if(reset){index=Math.min(1,report.cases.length-1);$('metric').value='limitMolPct'}
+  const {intervals,...mixture}=c;
+  const same=id=>JSON.stringify(mixture)===JSON.stringify(JSON.parse(sample(id)));
   source=same('reference')?'Reference mixture · illustrative limits':same('synthetic')?'Synthetic equal permeance':'Edited or imported case';
   $('source').textContent=source;
   $('feed').textContent=fmt(c.feedKmolH)+' kmol/h feed at '+pressure(c.feedBarA)+' absolute. '+c.components.length+' components with constant permeance.';
@@ -296,7 +304,7 @@ $('plot').onclick=e=>{$('area').value=clickTick(e.clientX-$('plot').getBoundingC
 $('goals').oninput=()=>{$('message').textContent='Unapplied limits. Results and downloads still use the previous case.'};
 $('goals').onsubmit=e=>{
   e.preventDefault();
-  try{show({...report.input,maxMolPct:$('max').valueAsNumber,minRecoveryPct:$('min').valueAsNumber},false)}
+  try{show({...report.input,intervals:Number($('resolution').value),maxMolPct:$('max').valueAsNumber,minRecoveryPct:$('min').valueAsNumber},false)}
   catch(err){$('message').textContent=err.message}
 };
 $('print').onclick=()=>window.print();

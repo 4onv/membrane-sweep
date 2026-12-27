@@ -12,7 +12,7 @@
 2. Choose the single qualifying **1,350 m²** sample at 1.5 bar. Switch the plot to **Recovery** and move the slider one step to the right to see why the next point fails.
 3. Change the limits and apply them. **Edit case** accepts a JSON file or pasted text. Try **Synthetic equal permeance** to see a membrane that passes gas without enriching either component.
 
-The initial targets of at most 5 mol% CO₂ and at least 95% methane recovery are invented for the demo. Green intervals join adjacent qualifying **samples**. A single point does not establish a continuous operating window. A narrow range can fall between samples. Use a smaller maximum area to inspect finer steps near the origin.
+The initial targets of at most 5 mol% CO₂ and at least 95% methane recovery are invented for the demo. Green intervals join adjacent qualifying **samples**. A single point does not establish a continuous operating window. A narrow range can fall between samples. Select **1,001** area samples and apply the limits to refine the full range. The reference grid changes from 50 to 5 m² spacing. The slider keeps the nearest sampled area. The interval buttons and exports use the new samples.
 
 ## Offline and CLI
 
@@ -30,7 +30,7 @@ Exit 0 means the calculation completed, even if no sample meets the targets. Exi
 
 ## Case format
 
-Use the exact keys in [reference.json](reference.json). Numeric inputs are JSON numbers. Keep files at or below 64 kB in UTF-8. Duplicate keys, missing fields and extra fields are rejected.
+Use the keys in [reference.json](reference.json). Optionally add `"intervals": 500` or `"intervals": 1000` for 501 or 1,001 points. Omitting the field uses 100 intervals (101 points). Numeric inputs are JSON numbers. Keep files at or below 64 kB in UTF-8. Duplicate keys, missing fields and extra fields are rejected.
 
 | Field | Meaning |
 |---|---|
@@ -56,7 +56,7 @@ dnᵢ / dA = −Jᵢ
 
 Solve the decreasing scalar equation for total flux J by bisection. Integrate remaining molar flows with fourth-order Runge–Kutta. Local permeate is withdrawn immediately. Reported permeate composition is the cumulative mixed outlet, undefined at zero area. Stage cut is total permeate divided by total feed. Component recovery is retentate component flow divided by its feed flow.
 
-Each pressure uses 200 and 400 integration steps over the same maximum area. Compare both calculations at 101 common points. Report the finer result and the maximum absolute difference in stage cut, recoveries or outlet compositions in percentage points. Stop if that difference exceeds 0.001, the flux solve fails or an integration stage depletes a component. Refinement is a diagnostic, not an error bound.
+Each pressure uses two and four integration steps per area interval. Compare both calculations at all common sample points. Report the finer result and the maximum absolute difference in stage cut, recoveries or outlet compositions in percentage points. Stop if that difference exceeds 0.001, the flux solve fails or an integration stage depletes a component. Refinement is a diagnostic, not an error bound.
 
 ### Limitations
 

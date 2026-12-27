@@ -101,3 +101,28 @@ test('CLI supports both formats and has distinct input errors',()=>{
 test('built-in cases are identical to the downloadable inputs',()=>{
   for(const f of ['reference.json','synthetic.json'])assert.ok(read('index.html').includes(read(f)));
 });
+
+test('higher resolution finds qualifying points hidden between standard samples',()=>{
+  const input={...ref,minRecoveryPct:95.1,permeateBarA:[1.5]};
+  assert.deepEqual(app.sweep(input).cases[0].windows,[]);
+  const fine=app.sweep({...input,intervals:1000});
+  assert.equal(fine.areaStepM2,5);
+  assert.deepEqual(fine.cases[0].windows,[{fromM2:1305,toM2:1335}]);
+  assert.equal(fine.cases[0].rows.length,1001);
+  assert.equal(app.csv(fine).trim().split('\n').length,4005);
+});
+test('common grid points agree under refinement and the default stays unchanged',()=>{
+  const fine=app.sweep({...ref,intervals:500});
+  for(const [i,s] of fine.cases.entries()){
+    assert.equal(s.rows.length,501);
+    for(const [j,row] of r.cases[i].rows.entries()){
+      close(s.rows[5*j].areaM2,row.areaM2);
+      close(s.rows[5*j].limitMolPct,row.limitMolPct,1e-6);
+    }
+  }
+  assert.equal(app.sweep(ref).cases[0].rows.length,101);
+});
+test('reject unsupported resolutions including string and null',()=>{
+  for(const intervals of [0,1,10,500.5,10000,null,'1000'])
+    assert.throws(()=>app.sweep({...ref,intervals}),/intervals/);
+});

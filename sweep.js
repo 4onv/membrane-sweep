@@ -1,7 +1,6 @@
 'use strict';
 
 const MembraneSweep=(()=>{
-  const samples=100;
   const sum=v=>v.reduce((a,b)=>a+b,0);
   const valid=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
   function fields(o,keys,label){
@@ -9,7 +8,9 @@ const MembraneSweep=(()=>{
        !keys.every(key=>Object.hasOwn(o,key)))throw Error(label+' needs exactly '+keys.join(', ')+'.');
   }
   function validate(c){
-    fields(c,['feedKmolH','feedBarA','permeateBarA','areaM2','components','limitComponent','maxMolPct','retainComponent','minRecoveryPct'],'Case');
+    const custom=c!=null && Object.hasOwn(c,'intervals');
+    if(custom && ![100,500,1000].includes(c.intervals))throw Error('Area intervals must be 100, 500 or 1000.');
+    fields(c,[...(custom?['intervals']:[]),'feedKmolH','feedBarA','permeateBarA','areaM2','components','limitComponent','maxMolPct','retainComponent','minRecoveryPct'],'Case');
     if(!valid(c.feedKmolH,0.001,1e7))throw Error('Feed must be 0.001 to 10,000,000 kmol/h.');
     if(!valid(c.feedBarA,0.001,1000))throw Error('Feed pressure must be 0.001 to 1,000 bar absolute.');
     if(!valid(c.areaM2,0.001,1e7))throw Error('Maximum area must be 0.001 to 10,000,000 m².');
@@ -75,6 +76,7 @@ const MembraneSweep=(()=>{
     const feed=c.components.map(x=>x.molPct/100*c.feedKmolH/3.6);
     const q=c.components.map(x=>x.permeanceSI);
     const local=n=>flux(n,q,c.feedBarA*1e5,pressure*1e5);
+    const samples=c.intervals??100;
     const h=c.areaM2/samples/substeps;
     const minus=(v,k,f)=>v.map((x,i)=>x-h*f*k[i]);
     let n=feed.slice();
@@ -126,7 +128,7 @@ const MembraneSweep=(()=>{
       if(!Number.isFinite(maxDeltaPP)||maxDeltaPP>0.001)throw Error('Step refinement disagrees at '+pressure+' bar. Reduce the maximum area.');
       return {permeateBarA:pressure,maxDeltaPP,windows:intervals(rows),rows};
     });
-    return {schemaVersion:1,input:c,areaStepM2:c.areaM2/samples,cases};
+    return {schemaVersion:1,input:c,areaStepM2:c.areaM2/(c.intervals??100),cases};
   }
   function csv(report){
     const out=['permeate_bara,area_m2,stage_cut_pct,meets_both,component,retentate_kmol_h,permeate_kmol_h,retentate_mol_pct,permeate_mol_pct,retentate_recovery_pct'];
